@@ -6,7 +6,10 @@ from dataclasses import dataclass, field
 from .topology import DEPS, WORKERS, descendants
 
 WARMUP = 8            # healthy samples needed before judging a service
-CONFIRM = 2           # consecutive bad samples needed before raising an anomaly
+CONFIRM = 2           # consecutive samples needed for an urgent anomaly
+CONFIRM_MILD = 5      # mild slowness must last: a busy host causes brief blips
+URGENT_SLOWDOWN = 4   # times the normal work time
+URGENT_QUEUE_MS = 200
 RECENT_DEPLOY = 60.0  # seconds in which a release is a suspect
 MAX_REPLICAS = 4
 
@@ -47,6 +50,7 @@ class Detector:
     def __init__(self):
         self.base = {s: {"work": Baseline(), "queue": Baseline()} for s in DEPS}
         self.streak = {s: 0 for s in DEPS}
+        self.urgent_streak = {s: 0 for s in DEPS}
 
     def ready(self):
         return all(len(b["work"].values) >= WARMUP for b in self.base.values())
@@ -71,13 +75,26 @@ class Detector:
                     found["queue"] = max(found.get("queue", 0), min(z, 50.0))
         return found
 
+    def urgent(self, service, x: Sample, found):
+        """Failures, rejected requests and severe delays do not wait for more proof."""
+        if found.keys() & {"down", "errors"} or x.shed > 0.05:
+            return True
+        if "queue" in found and x.queue_ms > URGENT_QUEUE_MS:
+            return True
+        if "slow" in found:
+            _, med = self.base[service]["work"].score(x.work_ms, 4.0)
+            return x.work_ms > URGENT_SLOWDOWN * med
+        return False
+
     def update(self, samples):
         """Returns {service: {signal: score}} for confirmed anomalies."""
         out = {}
         for s, x in samples.items():
             found = self.check(s, x)
             self.streak[s] = self.streak[s] + 1 if found else 0
-            if self.streak[s] >= CONFIRM:
+            urgent = self.urgent(s, x, found)
+            self.urgent_streak[s] = self.urgent_streak[s] + 1 if urgent else 0
+            if self.urgent_streak[s] >= CONFIRM or self.streak[s] >= CONFIRM_MILD:
                 out[s] = found
             elif not found and x.dep_error == 0:
                 if x.work_ms is not None:

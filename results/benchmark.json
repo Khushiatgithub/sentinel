@@ -3,16 +3,16 @@
     "trials": 21,
     "detected": 21,
     "root_cause_correct": 21,
-    "naive_root_cause_correct": 1,
+    "naive_root_cause_correct": 5,
     "first_repair_correct": 21,
     "users_recovered": 21,
-    "median_detect_s": 1.31,
-    "median_user_impact_s": 1.9,
-    "worst_user_impact_s": 3.3,
+    "median_detect_s": 1.8,
+    "median_user_impact_s": 3.09,
+    "worst_user_impact_s": 12.31,
     "extra_incidents": 0,
-    "trials_with_machine_stalls": 0,
+    "trials_with_machine_stalls": 4,
     "false_alarms_while_healthy": 0,
-    "seconds": 221
+    "seconds": 297
   },
   "trials": [
     {
@@ -20,129 +20,129 @@
       "fault": "leak",
       "decoy": "catalog",
       "detected": true,
-      "detect_s": 2.02,
+      "detect_s": 2.45,
       "blamed": "orders",
       "naive_blamed": "gateway",
       "first_action": "restart",
       "status": "resolved",
       "signals": {
-        "slow": 10.7
+        "slow": 19.2,
+        "queue": 11.0
       },
       "reset_s": 0.0,
-      "inject_s": 0.0,
-      "loop_lag_s": 0.03,
+      "inject_s": 0.01,
+      "loop_lag_s": 0.38,
       "extra_incidents": 0,
       "recovered": true,
-      "user_impact_s": 0.0
+      "user_impact_s": 5.1
     },
     {
       "service": "catalog",
       "fault": "crash",
       "decoy": "orders",
       "detected": true,
-      "detect_s": 2.12,
+      "detect_s": 1.92,
       "blamed": "catalog",
-      "naive_blamed": "gateway",
+      "naive_blamed": "catalog",
       "first_action": "restart",
       "status": "resolved",
       "signals": {
         "down": 100.0
       },
-      "reset_s": 0.83,
-      "inject_s": 0.01,
-      "loop_lag_s": 0.03,
+      "reset_s": 1.0,
+      "inject_s": 0.04,
+      "loop_lag_s": 0.17,
       "extra_incidents": 0,
       "recovered": true,
-      "user_impact_s": 3.04
+      "user_impact_s": 8.58
     },
     {
       "service": "catalog",
       "fault": "slow_deploy",
       "decoy": null,
       "detected": true,
-      "detect_s": 1.8,
+      "detect_s": 1.59,
       "blamed": "catalog",
-      "naive_blamed": "gateway",
+      "naive_blamed": "catalog",
       "first_action": "rollback",
       "status": "resolved",
       "signals": {
-        "slow": 55.4,
-        "queue": 45.7
+        "slow": 43.7
       },
-      "reset_s": 0.83,
-      "inject_s": 0.82,
-      "loop_lag_s": 0.04,
+      "reset_s": 1.05,
+      "inject_s": 1.53,
+      "loop_lag_s": 0.35,
       "extra_incidents": 0,
       "recovered": true,
-      "user_impact_s": 3.04
+      "user_impact_s": 12.31
     },
     {
       "service": "search",
       "fault": "hang",
       "decoy": "payments",
       "detected": true,
-      "detect_s": 0.91,
+      "detect_s": 1.2,
       "blamed": "search",
-      "naive_blamed": "gateway",
+      "naive_blamed": "catalog",
       "first_action": "restart",
       "status": "resolved",
       "signals": {
-        "slow": 73.6,
+        "slow": 48.3,
         "queue": 50.0
       },
-      "reset_s": 0.84,
-      "inject_s": 0.0,
-      "loop_lag_s": 0.02,
+      "reset_s": 1.02,
+      "inject_s": 0.03,
+      "loop_lag_s": 0.14,
       "extra_incidents": 0,
       "recovered": true,
-      "user_impact_s": 2.13
+      "user_impact_s": 2.88
     },
     {
       "service": "orders",
       "fault": "corrupt",
       "decoy": null,
       "detected": true,
-      "detect_s": 0.85,
+      "detect_s": 1.07,
       "blamed": "orders",
       "naive_blamed": "gateway",
       "first_action": "restart",
       "status": "resolved",
       "signals": {
-        "errors": 45.5
+        "errors": 72.7
       },
-      "reset_s": 0.84,
-      "inject_s": 0.0,
-      "loop_lag_s": 0.02,
+      "reset_s": 1.25,
+      "inject_s": 0.06,
+      "loop_lag_s": 0.19,
       "extra_incidents": 0,
       "recovered": true,
-      "user_impact_s": 1.41
+      "user_impact_s": 1.76
     },
     {
       "service": "orders",
       "fault": "bad_deploy",
       "decoy": "catalog",
       "detected": true,
-      "detect_s": 1.39,
+      "detect_s": 1.53,
       "blamed": "orders",
       "naive_blamed": "gateway",
       "first_action": "rollback",
       "status": "resolved",
       "signals": {
-        "errors": 30.0
+        "errors": 45.5
       },
-      "reset_s": 0.82,
-      "inject_s": 0.83,
-      "loop_lag_s": 0.03,
+      "reset_s": 0.86,
+      "inject_s": 1.18,
+      "loop_lag_s": 0.09,
       "extra_incidents": 0,
       "recovered": true,
-      "user_impact_s": 1.88
+      "user_impact_s": 2.18
     },
     {
       "service": "inventory",
       "fault": "crash",
       "decoy": null,
       "detected": true,
-      "detect_s": 1.82,
+      "detect_s": 1.88,
       "blamed": "inventory",
       "naive_blamed": "gateway",
       "first_action": "restart",
@@ -150,29 +150,29 @@
       "signals": {
         "down": 100.0
       },
-      "reset_s": 0.86,
-      "inject_s": 0.01,
-      "loop_lag_s": 0.03,
+      "reset_s": 3.38,
+      "inject_s": 0.05,
+      "loop_lag_s": 0.17,
       "extra_incidents": 0,
       "recovered": true,
-      "user_impact_s": 3.05
+      "user_impact_s": 3.09
     },
     {
       "service": "catalog",
       "fault": "leak",
       "decoy": null,
       "detected": true,
-      "detect_s": 1.71,
+      "detect_s": 2.6,
       "blamed": "catalog",
       "naive_blamed": "gateway",
       "first_action": "restart",
       "status": "resolved",
       "signals": {
-        "slow": 14.5
+        "slow": 26.9
       },
-      "reset_s": 0.82,
-      "inject_s": 0.0,
-      "loop_lag_s": 0.03,
+      "reset_s": 0.97,
+      "inject_s": 0.01,
+      "loop_lag_s": 0.1,
       "extra_incidents": 0,
       "recovered": true,
       "user_impact_s": 0.0
@@ -182,209 +182,210 @@
       "fault": "overload",
       "decoy": "orders",
       "detected": true,
-      "detect_s": 1.31,
+      "detect_s": 1.92,
       "blamed": "search",
-      "naive_blamed": "gateway",
+      "naive_blamed": "search",
       "first_action": "scale",
       "status": "resolved",
       "signals": {
-        "queue": 38.3
+        "queue": 50.0
       },
-      "reset_s": 0.83,
+      "reset_s": 0.84,
       "inject_s": 0.0,
-      "loop_lag_s": 0.03,
+      "loop_lag_s": 0.38,
       "extra_incidents": 0,
       "recovered": true,
-      "user_impact_s": 1.8
+      "user_impact_s": 7.17
     },
     {
       "service": "orders",
       "fault": "slow_deploy",
       "decoy": "ledger",
       "detected": true,
-      "detect_s": 1.47,
+      "detect_s": 6.3,
       "blamed": "orders",
       "naive_blamed": "gateway",
       "first_action": "rollback",
       "status": "resolved",
       "signals": {
-        "slow": 57.2,
-        "queue": 28.9
+        "slow": 33.1,
+        "queue": 50.0
       },
-      "reset_s": 0.82,
-      "inject_s": 0.85,
-      "loop_lag_s": 0.15,
+      "reset_s": 2.84,
+      "inject_s": 5.48,
+      "loop_lag_s": 0.21,
       "extra_incidents": 0,
       "recovered": true,
-      "user_impact_s": 2.75
+      "user_impact_s": 7.94
     },
     {
       "service": "orders",
       "fault": "overload",
       "decoy": null,
       "detected": true,
-      "detect_s": 0.89,
+      "detect_s": 2.55,
       "blamed": "orders",
       "naive_blamed": "orders",
       "first_action": "scale",
       "status": "resolved",
       "signals": {
-        "queue": 26.7
+        "queue": 29.5
       },
-      "reset_s": 0.85,
+      "reset_s": 1.03,
       "inject_s": 0.0,
-      "loop_lag_s": 0.25,
+      "loop_lag_s": 0.52,
       "extra_incidents": 0,
       "recovered": true,
-      "user_impact_s": 1.47
+      "user_impact_s": 7.42
     },
     {
       "service": "search",
       "fault": "slow_deploy",
       "decoy": null,
       "detected": true,
-      "detect_s": 1.41,
+      "detect_s": 1.8,
       "blamed": "search",
       "naive_blamed": "gateway",
       "first_action": "rollback",
       "status": "resolved",
       "signals": {
-        "slow": 54.0,
+        "slow": 67.4,
         "queue": 50.0
       },
-      "reset_s": 0.85,
-      "inject_s": 0.85,
-      "loop_lag_s": 0.04,
+      "reset_s": 1.16,
+      "inject_s": 1.09,
+      "loop_lag_s": 0.19,
       "extra_incidents": 0,
       "recovered": true,
-      "user_impact_s": 2.65
+      "user_impact_s": 3.7
     },
     {
       "service": "inventory",
       "fault": "bad_deploy",
       "decoy": null,
       "detected": true,
-      "detect_s": 1.27,
+      "detect_s": 1.62,
       "blamed": "inventory",
       "naive_blamed": "gateway",
       "first_action": "rollback",
       "status": "resolved",
       "signals": {
-        "errors": 70.0
+        "errors": 72.2
       },
-      "reset_s": 0.84,
-      "inject_s": 0.93,
-      "loop_lag_s": 0.05,
+      "reset_s": 3.24,
+      "inject_s": 0.98,
+      "loop_lag_s": 0.15,
       "extra_incidents": 0,
       "recovered": true,
-      "user_impact_s": 1.9
+      "user_impact_s": 2.28
     },
     {
       "service": "catalog",
       "fault": "bad_deploy",
       "decoy": null,
       "detected": true,
-      "detect_s": 1.23,
+      "detect_s": 1.8,
       "blamed": "catalog",
-      "naive_blamed": "gateway",
+      "naive_blamed": "catalog",
       "first_action": "rollback",
       "status": "resolved",
       "signals": {
-        "errors": 60.0
+        "errors": 80.0
       },
-      "reset_s": 0.86,
-      "inject_s": 0.85,
-      "loop_lag_s": 0.11,
+      "reset_s": 1.07,
+      "inject_s": 1.08,
+      "loop_lag_s": 0.15,
       "extra_incidents": 0,
       "recovered": true,
-      "user_impact_s": 1.75
+      "user_impact_s": 2.59
     },
     {
       "service": "inventory",
       "fault": "corrupt",
       "decoy": "orders",
       "detected": true,
-      "detect_s": 0.97,
+      "detect_s": 0.66,
       "blamed": "inventory",
       "naive_blamed": "gateway",
       "first_action": "restart",
       "status": "resolved",
       "signals": {
-        "errors": 70.0
+        "errors": 45.8
       },
-      "reset_s": 0.85,
-      "inject_s": 0.04,
-      "loop_lag_s": 0.11,
+      "reset_s": 1.16,
+      "inject_s": 0.09,
+      "loop_lag_s": 0.15,
       "extra_incidents": 0,
       "recovered": true,
-      "user_impact_s": 1.56
+      "user_impact_s": 1.34
     },
     {
       "service": "search",
       "fault": "leak",
       "decoy": null,
       "detected": true,
-      "detect_s": 1.74,
+      "detect_s": 3.01,
       "blamed": "search",
       "naive_blamed": "gateway",
       "first_action": "restart",
       "status": "resolved",
       "signals": {
-        "slow": 18.7
+        "slow": 32.9,
+        "queue": 23.6
       },
-      "reset_s": 0.84,
+      "reset_s": 5.08,
       "inject_s": 0.0,
-      "loop_lag_s": 0.04,
+      "loop_lag_s": 0.2,
       "extra_incidents": 0,
       "recovered": true,
-      "user_impact_s": 0.0
+      "user_impact_s": 4.85
     },
     {
       "service": "inventory",
       "fault": "overload",
       "decoy": null,
       "detected": true,
-      "detect_s": 1.26,
+      "detect_s": 1.67,
       "blamed": "inventory",
       "naive_blamed": "gateway",
       "first_action": "scale",
       "status": "resolved",
       "signals": {
-        "queue": 41.6
+        "queue": 30.2
       },
-      "reset_s": 0.93,
+      "reset_s": 0.98,
       "inject_s": 0.0,
-      "loop_lag_s": 0.09,
+      "loop_lag_s": 0.18,
       "extra_incidents": 0,
       "recovered": true,
-      "user_impact_s": 1.95
+      "user_impact_s": 2.44
     },
     {
       "service": "search",
       "fault": "corrupt",
       "decoy": null,
       "detected": true,
-      "detect_s": 1.0,
+      "detect_s": 0.88,
       "blamed": "search",
-      "naive_blamed": "gateway",
+      "naive_blamed": "catalog",
       "first_action": "restart",
       "status": "resolved",
       "signals": {
-        "errors": 70.0
+        "errors": 30.0
       },
-      "reset_s": 0.85,
-      "inject_s": 0.01,
-      "loop_lag_s": 0.02,
+      "reset_s": 0.9,
+      "inject_s": 0.03,
+      "loop_lag_s": 0.08,
       "extra_incidents": 0,
       "recovered": true,
-      "user_impact_s": 1.34
+      "user_impact_s": 1.46
     },
     {
       "service": "payments",
       "fault": "crash",
       "decoy": null,
       "detected": true,
-      "detect_s": 1.96,
+      "detect_s": 1.9,
       "blamed": "payments",
       "naive_blamed": "gateway",
       "first_action": "restart",
@@ -392,54 +393,54 @@
       "signals": {
         "down": 100.0
       },
-      "reset_s": 0.83,
-      "inject_s": 0.01,
-      "loop_lag_s": 0.12,
+      "reset_s": 0.89,
+      "inject_s": 0.03,
+      "loop_lag_s": 0.08,
       "extra_incidents": 0,
       "recovered": true,
-      "user_impact_s": 3.3
+      "user_impact_s": 4.03
     },
     {
       "service": "orders",
       "fault": "hang",
       "decoy": null,
       "detected": true,
-      "detect_s": 1.24,
+      "detect_s": 1.35,
       "blamed": "orders",
       "naive_blamed": "gateway",
       "first_action": "restart",
       "status": "resolved",
       "signals": {
-        "slow": 61.1,
-        "queue": 50.0
+        "slow": 69.7,
+        "queue": 43.8
       },
-      "reset_s": 0.84,
-      "inject_s": 0.0,
-      "loop_lag_s": 0.14,
+      "reset_s": 0.87,
+      "inject_s": 0.05,
+      "loop_lag_s": 0.1,
       "extra_incidents": 0,
       "recovered": true,
-      "user_impact_s": 2.8
+      "user_impact_s": 2.78
     },
     {
       "service": "ledger",
       "fault": "hang",
       "decoy": null,
       "detected": true,
-      "detect_s": 1.14,
+      "detect_s": 1.47,
       "blamed": "ledger",
       "naive_blamed": "gateway",
       "first_action": "restart",
       "status": "resolved",
       "signals": {
-        "slow": 69.7,
-        "queue": 24.1
+        "slow": 51.2,
+        "queue": 19.2
       },
-      "reset_s": 0.87,
+      "reset_s": 0.98,
       "inject_s": 0.01,
-      "loop_lag_s": 0.04,
+      "loop_lag_s": 0.17,
       "extra_incidents": 0,
       "recovered": true,
-      "user_impact_s": 2.45
+      "user_impact_s": 3.53
     }
   ]
 }

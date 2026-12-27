@@ -2,3 +2,5 @@ __pycache__/
 .pytest_cache/
 .venv/
 results/run.log
+results/noise_samples.json
+results/live.log

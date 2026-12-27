@@ -24,6 +24,32 @@ def test_one_bad_sample_is_not_an_incident():
     assert "slow" in d.update(bad)["ledger"]
 
 
+@pytest.mark.parametrize("blip", [[60, 60, 60], [200, 100, 60], [100, 31, 100, 31, 100]])
+def test_brief_slowness_on_a_busy_host_is_ignored(blip):
+    d = trained()
+    for ms in blip:
+        x = healthy()
+        x["gateway"].work_ms = ms
+        assert d.update(x) == {}
+
+
+def test_mild_slowness_that_lasts_is_reported():
+    d = trained()
+    x = healthy()
+    x["ledger"].work_ms = 70
+    results = [d.update(x) for _ in range(5)]
+    assert results[:4] == [{}] * 4
+    assert "slow" in results[4]["ledger"]
+
+
+def test_rejected_requests_are_urgent():
+    d = trained()
+    x = healthy()
+    x["ledger"].shed = 0.3
+    d.update(x)
+    assert "queue" in d.update(x)["ledger"]
+
+
 def test_anomalies_do_not_become_the_new_normal():
     d = trained()
     bad = healthy()
