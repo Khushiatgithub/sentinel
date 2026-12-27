@@ -1,0 +1,49 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>SENTINEL</title><style>
+:root{--bg:#f3f5f4;--card:#fff;--ink:#17211d;--dim:#5b6963;--line:#d5dcd8;--ok:#147a50;--bad:#c22f2f;--warn:#9a6200}
+@media(prefers-color-scheme:dark){:root{--bg:#101614;--card:#18211e;--ink:#e6eeea;--dim:#97a69f;--line:#2d3a35;--ok:#4cc490;--bad:#ff7a72;--warn:#e9b04a}}
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Segoe UI",system-ui,sans-serif}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;padding:16px 24px;border-bottom:1px solid var(--line)}
+h1{font-size:20px;margin:0}h2{font-size:15px;margin:0 0 10px}#status{font-weight:600;margin-right:auto}
+main{display:grid;grid-template-columns:minmax(0,3fr) minmax(300px,2fr);gap:16px;padding:16px 24px;max-width:1500px;margin:auto}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr);padding:12px}}
+section{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px;margin-bottom:16px}
+button,select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:7px 12px}
+button{cursor:pointer}button:hover{border-color:var(--ink)}:focus-visible{outline:2px solid var(--ok);outline-offset:2px}
+.primary{background:var(--ink);color:var(--bg)}.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+svg{width:100%;display:block}svg text{fill:var(--ink);font-size:13px}svg .dim{fill:var(--dim);font-size:11.5px}
+.node rect{fill:var(--card);stroke:var(--ok);stroke-width:2}.node.bad rect{stroke:var(--bad);stroke-width:3}.node.root rect{fill:var(--bad)}
+.node.root text{fill:#fff}@media(prefers-color-scheme:dark){.node.root text{fill:#101614}}
+.edge{stroke:var(--line);stroke-width:2;fill:none}
+.inc{border-top:1px solid var(--line);padding:10px 0}.inc p{margin:3px 0;color:var(--dim)}.resolved{color:var(--ok)}.escalated{color:var(--bad)}.repairing,.awaiting{color:var(--warn)}
+#incidents{max-height:620px;overflow:auto}#msg{color:var(--bad)}
+</style>
+<header><h1>SENTINEL</h1><span id="status" role="status">Connecting…</span>
+<label>Repairs <select id="mode"><option value="auto">Automatic</option><option value="approve">Ask me first</option></select></label></header>
+<main><div>
+<section><h2>Services</h2><svg id="graph" viewBox="-15 0 720 330" role="img" aria-label="Service dependency graph"></svg></section>
+<section><h2>What users see (last minute)</h2><svg id="chart" viewBox="0 0 760 170" role="img" aria-label="User error rate and latency"></svg></section>
+</div><div>
+<section><h2>Break something</h2><div class="row"><select id="kind" aria-label="Fault"></select><span>on</span><select id="svc" aria-label="Service"></select>
+<button class="primary" id="go">Inject fault</button><button id="reset">Reset system</button></div><div id="msg" role="alert"></div></section>
+<section><h2>Incidents</h2><div id="approve" class="row" hidden><button class="primary" id="yes">Approve repair</button><button id="no">Reject</button></div><div id="incidents"></div></section>
+</div></main>
+<script>
+const $=i=>document.getElementById(i),POS={gateway:[60,165],orders:[245,85],catalog:[245,245],payments:[435,45],inventory:[435,165],search:[435,285],ledger:[625,45]};
+const LABEL={crash:"Crash",hang:"Hang",leak:"Memory leak",corrupt:"Corrupted state",bad_deploy:"Buggy release",slow_deploy:"Slow release",overload:"Traffic surge"};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let filled=false;
+async function post(name,body={}){$("msg").textContent="";try{const r=await fetch("/api/"+name,{method:"POST",headers:{"Content-Type":"application/json","X-Sentinel":"1"},body:JSON.stringify(body)});if(!r.ok)$("msg").textContent=(await r.json()).error||"That did not work."}catch{$("msg").textContent="SENTINEL is not reachable."}}
+$("go").onclick=()=>post("inject",{service:$("svc").value,kind:$("kind").value});
+$("reset").onclick=()=>post("reset");$("mode").onchange=e=>post("mode",{mode:e.target.value});
+$("yes").onclick=()=>post("decide",{approve:true});$("no").onclick=()=>post("decide",{approve:false});
+function graph(s,root){let h="";for(const[a,ds]of Object.entries(s.deps))for(const d of ds){const[x,y]=POS[a],[u,v]=POS[d];h+=`<path class="edge" d="M${x+68} ${y}C${x+110} ${y} ${u-110} ${v} ${u-68} ${v}"/>`}
+for(const[n,x]of Object.entries(s.services)){const[cx,cy]=POS[n],an=Object.keys(x.anomalies);h+=`<g class="node ${an.length?"bad":""} ${n===root?"root":""}"><rect x="${cx-68}" y="${cy-32}" width="136" height="64" rx="7"/><text x="${cx-58}" y="${cy-12}" font-weight="600">${n}</text><text class="dim" x="${cx-58}" y="${cy+5}">${esc(x.version)} · ${x.up}/${x.expected} up</text><text class="dim" x="${cx-58}" y="${cy+21}">${an.length?esc(an.join(", ")):Math.round(x.rps)+" req/s · "+Math.round(x.total_ms||0)+" ms"}</text></g>`}$("graph").innerHTML=h}
+function chart(p){const line=(k,max,top)=>p.map((d,i)=>`${i?"L":"M"}${10+i*6.2} ${top+50-50*Math.min(1,d[k]/max)}`).join(""),l=p.at(-1)||{error:0,p95:0};
+$("chart").innerHTML=`<text x="10" y="16">Failed requests: ${Math.round(l.error*100)}%</text><path d="${line("error",1,24)}" fill="none" stroke="var(--bad)" stroke-width="2"/><text x="10" y="100">95th percentile latency: ${Math.round(l.p95)} ms (chart tops out at 1000)</text><path d="${line("p95",1000,108)}" fill="none" stroke="var(--ok)" stroke-width="2"/>`}
+async function tick(){try{const s=await(await fetch("/api/state")).json();if(!filled){$("kind").innerHTML=s.faults.map(f=>`<option value="${f}">${LABEL[f]}</option>`).join("");$("svc").innerHTML=Object.keys(s.deps).map(n=>`<option>${n}</option>`).join("");$("svc").value="inventory";filled=true}
+const open=s.incidents.find(i=>!i.ended);if(document.activeElement!==$("mode"))$("mode").value=s.mode;
+$("status").textContent=!s.ready?"Learning normal behaviour…":open?`Incident ${open.id}: ${open.service}, ${open.status}`:Object.values(s.services).some(x=>Object.keys(x.anomalies).length)?"Problem detected":"All services healthy";
+$("approve").hidden=!s.awaiting;graph(s,open&&open.service);chart(s.series);
+$("incidents").innerHTML=s.incidents.map(i=>`<div class="inc"><strong>#${i.id} ${esc(i.service)}</strong> <span class="${i.status.split(" ")[0]}">${esc(i.status)}</span>${i.ended?` in ${(i.ended-i.started).toFixed(1)} s`:""}<p>Signals: ${esc(Object.keys(i.signals).join(", "))}. Confidence ${Math.round(i.confidence*100)}%.</p>${i.steps.map(t=>`<p><b>${esc(t.action)}</b> (${esc(t.result)}): ${esc(t.why)}</p>`).join("")}</div>`).join("")||"<p>No incidents yet. Inject a fault to see a repair.</p>"}catch{$("status").textContent="Disconnected"}setTimeout(tick,500)}tick();
+</script></html>
