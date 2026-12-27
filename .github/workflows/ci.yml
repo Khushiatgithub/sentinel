@@ -9,15 +9,12 @@ jobs:
   tests:
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    strategy:
-      fail-fast: false
-      matrix: {attempt: [1, 2, 3, 4, 5]}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with: {python-version: "3.12"}
       - run: pip install -r requirements.txt
-      - run: for i in 1 2 3 4; do python -m pytest -v --tb=short || exit 1; done 2>&1 | tee tests.log
+      - run: python -m pytest -v --tb=short 2>&1 | tee tests.log
       - name: Publish the failure
         if: failure()
         run: |
@@ -26,11 +23,8 @@ jobs:
   kubernetes:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix: {attempt: [1, 2, 3, 4, 5]}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - run: docker build -t sentinel:local .
       - run: kind create cluster --wait 120s
       - run: kind load docker-image sentinel:local

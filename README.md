@@ -1,5 +1,7 @@
 # SENTINEL: self-healing microservices
 
+[![CI](https://github.com/Khushiatgithub/sentinel/actions/workflows/ci.yml/badge.svg)](https://github.com/Khushiatgithub/sentinel/actions/workflows/ci.yml)
+
 SENTINEL watches a running microservice system, notices when something breaks, works out which service is the real cause, repairs it, and checks that the repair worked.
 
 ```mermaid
@@ -63,6 +65,8 @@ One run of 21 injected faults (7 types, 3 services each) on a Windows laptop. In
 | User impact, median / worst | 3.1 s / 12.3 s |
 
 Recovery is measured from the simulated users' requests, not from SENTINEL's own report. Timings depend on the machine: during development, runs with several systems side by side had much slower and sometimes failed recoveries. The cause was not established, so the benchmark now uses one system and reports stalls of its own process (4 of 21 trials in this run). An earlier run, with a quicker detector and no stalls, had a median impact of 1.9 s and a worst case of 3.3 s.
+
+**On Kubernetes.** The smoke test ran on 5 separate kind clusters in GitHub Actions. Each time, SENTINEL correctly repaired a bad release, a hang and an overload, and the shop recovered from a crash, which Kubernetes often fixes before SENTINEL needs to act. CI repeats this on every push.
 
 **False alarms on a busy computer.** `python noise_check.py` runs CPU bursts beside healthy services. On a 40-second recording that was not used for tuning, the first detector raised 2 false alarms and the current one raised 0.
 
