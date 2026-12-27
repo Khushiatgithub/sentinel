@@ -9,6 +9,9 @@ jobs:
   tests:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix: {attempt: [1, 2, 3, 4, 5]}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -23,6 +26,9 @@ jobs:
   kubernetes:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix: {attempt: [1, 2, 3, 4, 5]}
     steps:
       - uses: actions/checkout@v4
       - run: docker build -t sentinel:local .
