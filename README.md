@@ -24,6 +24,21 @@ python -m sentinel
 
 Open http://127.0.0.1:8800, wait for "All services healthy", choose a fault and select **Inject fault**. Startup can take 20 seconds or more on Windows.
 
+## Run it on Kubernetes
+
+Needs Docker, [kind](https://kind.sigs.k8s.io) and kubectl.
+
+```
+docker build -t sentinel:local .
+kind create cluster --wait 120s
+kind load docker-image sentinel:local
+kubectl apply -f k8s/sentinel.yaml
+kubectl -n sentinel rollout status deployment/sentinel
+kubectl -n sentinel port-forward deployment/sentinel 8800:8800
+```
+
+SENTINEL runs as a pod and creates one Deployment per service. Restarts and rollbacks are rolling updates, and scaling adds pods. Its role allows only managing Deployments and listing pods in its own namespace. `python k8s/smoke.py` breaks four services through the dashboard API and checks each repair. Remove everything with `kind delete cluster`.
+
 ## How it works
 
 - **Services** (`service.py`): real processes calling each other over HTTP. Each holds a worker while waiting on dependencies, so slowness spreads upstream as it does in a thread-pooled server.
@@ -31,7 +46,7 @@ Open http://127.0.0.1:8800, wait for "All services healthy", choose a fault and 
 - **Root cause**: crashes, internal errors and slow internal work can only originate in that service. A growing queue may be a side effect, so it is discounted when a downstream service is also abnormal.
 - **Repair**: a recent release suggests rollback; an internal fault suggests restart; a queue with normal work speed suggests scaling.
 - **Safety**: at most 4 repairs per service per minute, at most 4 replicas, an "ask me first" mode, and escalation to a person when repairs do not help.
-- **Runtime** (`runtime.py`): the only file that knows how services are run. It keeps warm standby processes so repairs do not wait for Python to load.
+- **Runtime** (`runtime.py`, `kubernetes.py`): the only files that know how services are run, as local processes or as Kubernetes Deployments. The local version keeps warm standby processes so repairs do not wait for Python to load.
 
 ## Results
 
@@ -55,6 +70,9 @@ Reproduce with `python benchmark.py`; every trial is saved in `results/benchmark
 
 ## Limits
 
+- The results above are from local processes, not Kubernetes, where starting pods takes longer.
+- Kubernetes restarts crashed containers by itself, so for crashes SENTINEL's repair overlaps with it. Hangs, bad releases and overload are where it adds something.
+- Release history lives in SENTINEL's memory. If its pod restarts, it resets the shop to version 1.
 - Faults are injected and services are simulated, on one machine. These figures say nothing about production traffic.
 - The diagnosis rules and the fault types were designed together, so accuracy on unfamiliar faults will be lower.
 - False alarms were tested only with short CPU bursts on one laptop. Longer or heavier interference could still cause them.

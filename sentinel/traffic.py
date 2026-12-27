@@ -44,9 +44,9 @@ class Traffic:
         t0 = time.time()
         ok = False
         try:
-            port = random.choice(self.runtime.replicas[service]).port
+            address = random.choice(self.runtime.replicas[service]).address
             path = "/work" if record else "/work?local=1"
-            async with self.http.get(f"http://127.0.0.1:{port}{path}") as r:
+            async with self.http.get(f"http://{address}{path}") as r:
                 await r.read()
                 ok = r.status == 200
         except (ClientError, OSError, asyncio.TimeoutError, IndexError):

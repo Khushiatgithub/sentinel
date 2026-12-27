@@ -1,21 +1,29 @@
 """python -m sentinel  ->  http://127.0.0.1:8800"""
 import asyncio
 import contextlib
+import logging
+import os
 import sys
 from pathlib import Path
 
 from aiohttp import web
 
 from .controller import Controller
-from .runtime import ProcessRuntime
+from .runtime import make_runtime
 from .service import guard
 
 
 def create_app():
-    c = Controller(ProcessRuntime())
+    c = Controller(make_runtime())
 
     async def background(app):
         task = asyncio.create_task(c.run())
+
+        def ended(t):
+            if not t.cancelled() and t.exception():
+                logging.error("control loop failed", exc_info=t.exception())
+                raise web.GracefulExit  # never show a dashboard with nothing behind it
+        task.add_done_callback(ended)
         yield
         task.cancel()
         with contextlib.suppress(asyncio.CancelledError):
@@ -56,4 +64,6 @@ def create_app():
 if __name__ == "__main__":
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 8800
     print(f"SENTINEL dashboard: http://127.0.0.1:{port}  (Ctrl+C to stop)", flush=True)
-    web.run_app(create_app(), host="127.0.0.1", port=port, print=None, access_log=None)
+    # Only the container sets this; there the dashboard is reached by port-forward.
+    host = os.environ.get("SENTINEL_HOST", "127.0.0.1")
+    web.run_app(create_app(), host=host, port=port, print=None, access_log=None)

@@ -15,15 +15,15 @@ async def until(check, seconds=25):
 
 async def approval_mode_waits_then_repairs(c):
     c.mode = "approve"
-    old = c.runtime.replicas["payments"][0].port
+    old = c.runtime.replicas["payments"][0].address
     await c.inject("payments", "crash")
     await until(lambda: c.decision is not None)
     await asyncio.sleep(1.5)
-    assert c.runtime.replicas["payments"][0].port == old  # nothing touched yet
+    assert c.runtime.replicas["payments"][0].address == old  # nothing touched yet
     c.decision.set_result(True)
     await until(lambda: c.incidents[-1]["ended"])
     assert c.incidents[-1]["status"] == "resolved"
-    assert c.runtime.replicas["payments"][0].port != old
+    assert c.runtime.replicas["payments"][0].address != old
     c.mode = "auto"
 
 

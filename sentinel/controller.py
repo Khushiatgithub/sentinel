@@ -72,15 +72,17 @@ class Controller:
 
     def _sample(self, service, reps, elapsed):
         total, up, versions = {}, 0, set()
-        for port, m in reps.items():
+        for address, m in reps.items():
             if m is None:
                 continue
             up += 1
             versions.add(m.pop("version"))
-            before = self.previous.get(port, {})
+            before = self.previous.get(address, {})
+            if m["requests"] < before.get("requests", 0):
+                before = {}  # the replica restarted, so its counters began again
             for k, v in m.items():
                 total[k] = total.get(k, 0) + v - before.get(k, 0)
-            self.previous[port] = m
+            self.previous[address] = m
         x = Sample(up=up, expected=len(reps), version="/".join(sorted(versions)) or "?")
         n = total.get("requests", 0)
         if n:

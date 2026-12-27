@@ -1,10 +1,10 @@
 """Starts, replaces and scales service replicas as local processes.
 
-This is the only file that knows how services run; a Kubernetes version would
-implement the same public methods.
+Runtime holds what every platform shares. kubernetes.py has the cluster version.
 """
 import asyncio
 import json
+import os
 import socket
 import subprocess
 import sys
@@ -23,9 +23,9 @@ HEADERS = {"X-Sentinel": "1"}
 
 @dataclass
 class Replica:
-    port: int
+    address: str  # host:port
     version: str
-    process: subprocess.Popen
+    process: subprocess.Popen | None = None
 
 
 def free_port():
@@ -34,14 +34,64 @@ def free_port():
         return s.getsockname()[1]
 
 
-class ProcessRuntime:
+class Runtime:
+    """What the controller needs from a platform, plus the HTTP calls they share.
+
+    Platforms add: start, stop, restart, deploy, rollback, scale and reset.
+    """
+
     def __init__(self):
         self.replicas = {s: [] for s in DEPS}
         # (version, behaviour, deployed_at); behaviour is never shown to the diagnoser.
         self.releases = {s: [("v1", "good", 0.0)] for s in DEPS}
-        self.standby = []
         self.touched = set()
         self.locks = {s: asyncio.Lock() for s in DEPS}
+
+    async def _publish(self):
+        peers = {s: [r.address for r in reps] for s, reps in self.replicas.items()}
+
+        async def push(address):
+            try:
+                async with self.http.post(f"http://{address}/peers", json=peers):
+                    pass
+            except (ClientError, OSError, asyncio.TimeoutError):
+                pass
+        await asyncio.gather(*(push(a) for group in peers.values() for a in group))
+
+    async def scrape(self):
+        """Raw counters per replica: {service: {address: counters or None}}"""
+        async def one(address):
+            try:
+                async with self.http.get(f"http://{address}/metrics",
+                                         timeout=ClientTimeout(total=0.8)) as r:
+                    return address, await r.json()
+            except (ClientError, OSError, asyncio.TimeoutError):
+                return address, None
+
+        async def group(service):
+            addresses = [r.address for r in self.replicas[service]]
+            return service, dict(await asyncio.gather(*map(one, addresses)))
+        raw = dict(await asyncio.gather(*map(group, DEPS)))
+        found = [m for reps in raw.values() for m in reps.values() if m]
+        if not all([m.pop("configured") for m in found]):
+            await self._publish()  # a restarted replica has forgotten its peers
+        return raw
+
+    async def fault(self, service, kind):
+        self.touched.add(service)
+        async def hit(address):
+            try:
+                async with self.http.post(f"http://{address}/fault", json={"kind": kind}):
+                    pass
+            except (ClientError, OSError, asyncio.TimeoutError):
+                pass  # a crash closes the connection
+        await asyncio.gather(*(hit(r.address) for r in list(self.replicas[service])))
+
+
+class ProcessRuntime(Runtime):
+    def __init__(self):
+        super().__init__()
+        self.standby = []
 
     async def start(self):
         self.http = ClientSession(timeout=ClientTimeout(total=1), headers=HEADERS)
@@ -78,7 +128,7 @@ class ProcessRuntime:
                     async with self.http.get(f"http://127.0.0.1:{port}/metrics") as r:
                         if r.status == 200:
                             ready = True
-                            return Replica(port, version, proc)
+                            return Replica(f"127.0.0.1:{port}", version, proc)
                 except (ClientError, OSError, asyncio.TimeoutError):
                     pass
                 await asyncio.sleep(0.1)
@@ -86,17 +136,6 @@ class ProcessRuntime:
             if not ready:  # also covers a repair cancelled half way
                 proc.kill()
         raise RuntimeError(f"{service} did not start")
-
-    async def _publish(self):
-        peers = {s: [r.port for r in reps] for s, reps in self.replicas.items()}
-
-        async def push(port):
-            try:
-                async with self.http.post(f"http://127.0.0.1:{port}/peers", json=peers):
-                    pass
-            except (ClientError, OSError, asyncio.TimeoutError):
-                pass
-        await asyncio.gather(*(push(p) for ports in peers.values() for p in ports))
 
     async def _replace(self, service, count):
         """Start new replicas, move traffic to them, then stop the old ones."""
@@ -139,27 +178,9 @@ class ProcessRuntime:
         await asyncio.gather(*(self._replace(s, 1) for s in dirty))
         self.touched.clear()
 
-    async def scrape(self):
-        """Raw counters per replica: {service: {port: counters or None}}"""
-        async def one(port):
-            try:
-                async with self.http.get(f"http://127.0.0.1:{port}/metrics",
-                                         timeout=ClientTimeout(total=0.8)) as r:
-                    return port, await r.json()
-            except (ClientError, OSError, asyncio.TimeoutError):
-                return port, None
 
-        async def group(service):
-            ports = [r.port for r in self.replicas[service]]
-            return service, dict(await asyncio.gather(*map(one, ports)))
-        return dict(await asyncio.gather(*map(group, DEPS)))
-
-    async def fault(self, service, kind):
-        self.touched.add(service)
-        async def hit(port):
-            try:
-                async with self.http.post(f"http://127.0.0.1:{port}/fault", json={"kind": kind}):
-                    pass
-            except (ClientError, OSError, asyncio.TimeoutError):
-                pass  # a crash closes the connection
-        await asyncio.gather(*(hit(r.port) for r in list(self.replicas[service])))
+def make_runtime():
+    if os.environ.get("SENTINEL_RUNTIME") == "kubernetes":
+        from .kubernetes import KubernetesRuntime
+        return KubernetesRuntime()
+    return ProcessRuntime()

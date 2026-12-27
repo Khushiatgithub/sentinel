@@ -1,5 +1,6 @@
 """One microservice replica. It loads, then waits for one JSON line on stdin:
 [name, port, version, behaviour]. Until then it is a warm standby.
+In a container it reads SERVICE_NAME, VERSION and BEHAVIOUR from the environment instead.
 
 A worker is held while dependencies are called (like a thread pool), so a slow
 dependency really does back up its callers.
@@ -43,12 +44,12 @@ class Service:
         await self.http.close()
 
     async def call(self, dep):
-        ports = self.peers.get(dep)
-        if not ports:
+        addresses = self.peers.get(dep)
+        if not addresses:
             return False
         self.turn += 1
         try:
-            async with self.http.get(f"http://127.0.0.1:{ports[self.turn % len(ports)]}/work") as r:
+            async with self.http.get(f"http://{addresses[self.turn % len(addresses)]}/work") as r:
                 await r.read()
                 return r.status == 200
         except (ClientError, OSError, asyncio.TimeoutError):
@@ -93,7 +94,8 @@ class Service:
             m["total_s"] += time.perf_counter() - t0
 
     async def metrics(self, _):
-        return web.json_response({**self.m, "version": self.version})
+        return web.json_response({**self.m, "version": self.version,
+                                  "configured": bool(self.peers)})
 
     async def set_peers(self, request):
         self.peers = await request.json()
@@ -127,22 +129,28 @@ def exit_with_parent():
     os._exit(0)
 
 
+async def make_app(name, version, behaviour):
+    s = Service(name, version, behaviour)
+    app = web.Application(middlewares=[guard])
+    app.cleanup_ctx.append(s.open)
+    app.add_routes([web.get("/work", s.work), web.get("/metrics", s.metrics),
+                    web.post("/peers", s.set_peers), web.post("/fault", s.fault)])
+    return app
+
+
 def main():
+    if "SERVICE_NAME" in os.environ:
+        env = os.environ
+        web.run_app(make_app(env["SERVICE_NAME"], env["VERSION"], env["BEHAVIOUR"]),
+                    host="0.0.0.0", port=int(env["PORT"]), print=None, access_log=None)
+        return
     line = sys.stdin.buffer.readline()
     if not line:
         return
     name, port, version, behaviour = json.loads(line)
     threading.Thread(target=exit_with_parent, daemon=True).start()
 
-    async def make():
-        s = Service(name, version, behaviour)
-        app = web.Application(middlewares=[guard])
-        app.cleanup_ctx.append(s.open)
-        app.add_routes([web.get("/work", s.work), web.get("/metrics", s.metrics),
-                        web.post("/peers", s.set_peers), web.post("/fault", s.fault)])
-        return app
-
-    web.run_app(make(), host="127.0.0.1", port=port, print=None, access_log=None)
+    web.run_app(make_app(name, version, behaviour), host="127.0.0.1", port=port, print=None, access_log=None)
 
 
 if __name__ == "__main__":

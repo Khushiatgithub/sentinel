@@ -1,0 +1,73 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: sentinel
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: sentinel
+  namespace: sentinel
+---
+# Only this namespace, only Deployments and reading pods.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: sentinel
+  namespace: sentinel
+rules:
+  - apiGroups: [apps]
+    resources: [deployments]
+    verbs: [get, create, patch]
+  - apiGroups: [""]
+    resources: [pods]
+    verbs: [list]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: sentinel
+  namespace: sentinel
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: sentinel
+subjects:
+  - kind: ServiceAccount
+    name: sentinel
+    namespace: sentinel
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sentinel
+  namespace: sentinel
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate   # two control planes would fight each other
+  selector:
+    matchLabels: {app: sentinel}
+  template:
+    metadata:
+      labels: {app: sentinel}
+    spec:
+      serviceAccountName: sentinel
+      securityContext: {runAsNonRoot: true, runAsUser: 10001}
+      containers:
+        - name: sentinel
+          image: sentinel:local
+          imagePullPolicy: IfNotPresent
+          env:
+            - {name: SENTINEL_RUNTIME, value: kubernetes}
+            - {name: SENTINEL_HOST, value: 0.0.0.0}
+            - {name: SENTINEL_IMAGE, value: "sentinel:local"}
+          ports: [{containerPort: 8800}]
+          readinessProbe:
+            httpGet: {path: /api/state, port: 8800}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+          resources:
+            requests: {cpu: 100m, memory: 64Mi}
+            limits: {memory: 256Mi}
