@@ -32,7 +32,11 @@ def wait(what, check, seconds=120):
         except OSError:
             pass
         time.sleep(0.5)
-    sys.exit(f"timed out waiting for {what}: {json.dumps(state()['incidents'][:3])}")
+    s = state()
+    detail = {n: {k: v for k, v in x.items() if v not in (None, 0, {}, False)}
+              for n, x in s["services"].items()}
+    sys.exit(f"timed out waiting for {what}; ready={s['ready']}\n{json.dumps(s['incidents'][:3])}\n"
+             + "\n".join(f"{n}: {json.dumps(x)}" for n, x in detail.items()))
 
 
 def main():
