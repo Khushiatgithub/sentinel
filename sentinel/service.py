@@ -29,6 +29,7 @@ class Service:
         self.workers = asyncio.Semaphore(WORKERS[name])
         self.queued = 0
         self.peers = {}
+        self.peers_number = 0
         self.turn = 0
         self.extra = 0.3 if behaviour == "slow" else 0.0
         self.error_rate = 0.6 if behaviour == "errors" else 0.0
@@ -98,7 +99,9 @@ class Service:
                                   "configured": bool(self.peers)})
 
     async def set_peers(self, request):
-        self.peers = await request.json()
+        update = await request.json()
+        if update["number"] > self.peers_number:  # a late, older list must not win
+            self.peers, self.peers_number = update["peers"], update["number"]
         return web.Response()
 
     async def fault(self, request):

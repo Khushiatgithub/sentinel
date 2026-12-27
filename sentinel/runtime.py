@@ -45,18 +45,23 @@ class Runtime:
         # (version, behaviour, deployed_at); behaviour is never shown to the diagnoser.
         self.releases = {s: [("v1", "good", 0.0)] for s in DEPS}
         self.touched = set()
+        self.published = 0
         self.locks = {s: asyncio.Lock() for s in DEPS}
 
     async def _publish(self):
-        peers = {s: [r.address for r in reps] for s, reps in self.replicas.items()}
+        # Publishes overlap when services change together, so number each list.
+        # Clock based, so numbers keep rising if SENTINEL itself restarts.
+        self.published = max(self.published + 1, time.time_ns())
+        update = {"number": self.published,
+                  "peers": {s: [r.address for r in reps] for s, reps in self.replicas.items()}}
 
         async def push(address):
             try:
-                async with self.http.post(f"http://{address}/peers", json=peers):
+                async with self.http.post(f"http://{address}/peers", json=update):
                     pass
             except (ClientError, OSError, asyncio.TimeoutError):
                 pass
-        await asyncio.gather(*(push(a) for group in peers.values() for a in group))
+        await asyncio.gather(*(push(a) for group in update["peers"].values() for a in group))
 
     async def scrape(self):
         """Raw counters per replica: {service: {address: counters or None}}"""
